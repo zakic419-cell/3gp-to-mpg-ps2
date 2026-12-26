@@ -38,9 +38,9 @@ static void rect(int x, int y, int w, int h, u32 c) {
 
 static void draw(int x, int y, const char *s, u32 c, int sc, int clip0, int clip1) {
     for (; *s; s++, x += 8 * sc)
-        for (int j = 0; j < 12 * sc; j++) {
+        for (int j = 0; j < 8 * sc; j++) {
             if (y + j < clip0 || y + j >= clip1) continue;
-            int bits = font8x8_basic[*s & 127][j * 2 / (3 * sc)];
+            int bits = font8x8_basic[*s & 127][j / sc];
             for (int i = 0; i < 8 * sc; i++)
                 if ((bits >> (i / sc) & 1) && x + i >= 0 && x + i < W) fb[(y + j) * W + x + i] = c;
         }
@@ -95,7 +95,7 @@ static int pick_file(char *out, int max) {
                     char line[80];
                     int y = 60 + (i % 22) * 16;
                     snprintf(line, sizeof(line), "%.68s%s", names[i], folder[i] ? "/" : "");
-                    if (i == at) rect(20, y - 3, 600, 15, LINKC);
+                    if (i == at) rect(20, y - 3, 600, 14, LINKC);
                     draw(24, y, line, i == at ? WHITE : BLACK, 1, 0, H);
                 }
                 flip();
