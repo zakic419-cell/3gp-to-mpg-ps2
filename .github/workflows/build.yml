@@ -1,1 +1,28 @@
-f
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: ps2dev/ps2dev:latest
+    steps:
+      - run: apk add build-base git gmp mpc1 mpfr4 xz
+      - uses: actions/checkout@v4
+      - run: wget https://raw.githubusercontent.com/dhepper/font8x8/master/font8x8_basic.h
+      - run: git clone --depth 1 --branch n6.1.2 https://github.com/FFmpeg/FFmpeg.git ffmpeg
+      - run: apk add bash
+      - run: |
+          cd ffmpeg
+          ./configure --prefix="$PWD/out" --enable-cross-compile --target-os=none --arch=mips --cpu=generic \
+            --cross-prefix=mips64r5900el-ps2-elf- --host-cc=gcc --disable-asm --disable-all --disable-autodetect \
+            --disable-pthreads --disable-network --enable-avcodec --enable-avformat --enable-swscale \
+            --enable-swresample --enable-protocol=file --enable-demuxer=mov \
+            --enable-decoder=h263,mpeg4,h264,aac,amrnb,amrwb --enable-parser=h263,mpeg4video,h264,aac \
+            --enable-encoder=mpeg1video,mp2 --enable-muxer=mpeg1system \
+            --extra-cflags="-D_EE -G0 -O2 -Wno-incompatible-pointer-types -I$PS2SDK/ee/include -I$PS2SDK/common/include" \
+            --extra-ldflags="-T$PS2SDK/ee/startup/linkfile -L$PS2SDK/ee/lib" || (tail -50 ffbuild/config.log; exit 1)
+          make -j4 && make install
+      - run: make
+      - uses: actions/upload-artifact@v4
+        with:
+          name: converter
+          path: converter.elf
